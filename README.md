@@ -321,7 +321,7 @@ docker-compose ps
 ### 5. Access Applications
 
 - **Dashboard UI**: http://localhost:3001
-- **API Docs**: http://localhost:8000/docs
+- **API Docs**: http://localhost:8000/docs (only with `API_DOCS=true`)
 - **Grafana**: http://localhost:4000 (admin/admin)
 - **Prometheus**: http://localhost:9090
 
@@ -329,12 +329,26 @@ docker-compose ps
 
 ## 🔌 API Endpoints
 
+### Access Keys
+
+Every endpoint except `/` and `/health` needs a key, sent as `X-API-Key` or `Authorization: Bearer`.
+Set them in `.env`, each at least 32 characters (`openssl rand -hex 32`):
+
+| Variable | Allows |
+|----------|--------|
+| `TXN_API_KEY` | Categorizing, uploads, feedback and stats |
+| `TXN_ADMIN_KEY` | Everything, including `/train`, `/feedback-learning` and `/reload-model` |
+| `TXN_METRICS_KEY` | `/metrics` only, for Prometheus |
+
+The dashboard has its own sign-in. See [ui/README.md](ui/README.md#configuration).
+
 ### Core Categorization
 
 #### Single Transaction
 
 ```bash
 curl -X POST http://localhost:8000/categorize \
+  -H "X-API-Key: $TXN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "text": "Payment to Starbucks Coffee",
@@ -365,6 +379,7 @@ curl -X POST http://localhost:8000/categorize \
 
 ```bash
 curl -X POST http://localhost:8000/batch-categorize \
+  -H "X-API-Key: $TXN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "transactions": [
@@ -379,6 +394,7 @@ curl -X POST http://localhost:8000/batch-categorize \
 
 ```bash
 curl -X POST http://localhost:8000/upload-pdf \
+  -H "X-API-Key: $TXN_API_KEY" \
   -F "file=@bank_statement.pdf"
 ```
 
@@ -388,6 +404,7 @@ curl -X POST http://localhost:8000/upload-pdf \
 
 ```bash
 curl -X POST http://localhost:8000/feedback \
+  -H "X-API-Key: $TXN_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "transaction_text": "Payment to Netflix",
@@ -400,7 +417,8 @@ curl -X POST http://localhost:8000/feedback \
 #### Trigger Retraining
 
 ```bash
-curl -X POST http://localhost:8000/feedback-learning
+curl -X POST http://localhost:8000/feedback-learning \
+  -H "X-API-Key: $TXN_ADMIN_KEY"
 ```
 
 ### Monitoring
@@ -414,13 +432,13 @@ curl http://localhost:8000/health
 #### Statistics
 
 ```bash
-curl http://localhost:8000/stats
+curl -H "X-API-Key: $TXN_API_KEY" http://localhost:8000/stats
 ```
 
 #### Prometheus Metrics
 
 ```bash
-curl http://localhost:8000/metrics
+curl -H "X-API-Key: $TXN_METRICS_KEY" http://localhost:8000/metrics
 ```
 
 ---
@@ -583,7 +601,7 @@ python3 scripts/feedback_learning.py
 
 ```bash
 # Access metrics endpoint
-curl http://localhost:8000/metrics
+curl -H "X-API-Key: $TXN_METRICS_KEY" http://localhost:8000/metrics
 ```
 
 **Available Metrics:**

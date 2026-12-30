@@ -9,6 +9,7 @@ import FeedbackForm from '@/components/FeedbackForm'
 import StatsCards from '@/components/StatsCards'
 import BatchUpload from '@/components/BatchUpload'
 import ReportsViewer from '@/components/ReportsViewer'
+import SessionControls from '@/components/SessionControls'
 
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState('demo')
@@ -42,6 +43,7 @@ export default function Dashboard() {
                   System Online
                 </span>
               </div>
+              <SessionControls />
             </div>
           </div>
         </div>

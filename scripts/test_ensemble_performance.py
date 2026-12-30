@@ -4,10 +4,16 @@ Test ensemble system performance on unseen data using the API endpoint.
 """
 import requests
 import json
+import os
 import sys
 from collections import defaultdict
 from typing import Dict, List
 import time
+
+from dotenv import load_dotenv
+
+load_dotenv()
+HEADERS = {"X-API-Key": os.getenv("TXN_API_KEY", "")}  # From .env
 
 # Sample unseen test transactions (real-world examples)
 TEST_TRANSACTIONS = [
@@ -58,6 +64,7 @@ def test_transaction(text: str, api_url: str = "http://localhost:8000/categorize
     try:
         response = requests.post(
             api_url,
+            headers=HEADERS,
             json={"text": text},
             timeout=10
         )

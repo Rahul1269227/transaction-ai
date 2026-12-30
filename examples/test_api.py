@@ -2,11 +2,17 @@
 Simple test script to demonstrate API usage
 """
 
-import requests
 import json
+import os
+
+import requests
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # API base URL
 BASE_URL = "http://localhost:8000"
+HEADERS = {"X-API-Key": os.getenv("TXN_API_KEY", "")}  # From .env
 
 def test_health():
     """Test health endpoint"""
@@ -29,6 +35,7 @@ def test_single_categorization():
 
     response = requests.post(
         f"{BASE_URL}/categorize",
+        headers=HEADERS,
         json=transaction
     )
 
@@ -55,6 +62,7 @@ def test_batch_categorization():
 
     response = requests.post(
         f"{BASE_URL}/categorize/batch",
+        headers=HEADERS,
         json={"transactions": transactions}
     )
 
@@ -77,6 +85,7 @@ def test_merchant_search():
 
     response = requests.post(
         f"{BASE_URL}/merchants",
+        headers=HEADERS,
         json={"query": "zomato", "limit": 5}
     )
 

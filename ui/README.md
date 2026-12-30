@@ -78,20 +78,24 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Configuration
 
-The UI automatically proxies API requests to `http://localhost:8000` via Next.js rewrites (configured in `next.config.js`).
+The dashboard asks for one shared password. Copy the example file and fill it in:
 
-To change the API endpoint, edit `next.config.js`:
-
-```javascript
-async rewrites() {
-  return [
-    {
-      source: '/api/:path*',
-      destination: 'http://your-api-host:8000/:path*',
-    },
-  ]
-}
+```bash
+cp .env.local.example .env.local
 ```
+
+| Variable | Purpose |
+|----------|---------|
+| `TXN_API_URL` | Address of the Python API |
+| `TXN_API_KEY` | Same value as `TXN_API_KEY` in the project's main `.env` |
+| `DASHBOARD_PASSWORD` | The shared password, at least 12 characters |
+| `SESSION_SECRET` | Signs the session cookie, at least 32 characters (`openssl rand -hex 32`) |
+
+The browser only talks to this app. Its server checks the sign-in and adds the API key, so the key
+never reaches the browser. A sign-in lasts 12 hours. Changing the password signs everyone out.
+After 20 wrong passwords in 15 minutes, new sign-ins pause until the window passes.
+
+Outside `localhost`, serve the dashboard over HTTPS: the session cookie is not sent over plain HTTP.
 
 ## Development
 
@@ -159,7 +163,7 @@ The UI integrates with the following API endpoints:
 - `POST /categorize` - Single transaction categorization
 - `POST /feedback` - Submit correction feedback
 
-All requests are automatically proxied through Next.js.
+All requests go through the signed-in Next.js server.
 
 ## Production Deployment
 

@@ -4,9 +4,15 @@ Test API with 50 real-time transaction samples
 """
 
 import json
+import os
 import requests
 import time
 from collections import defaultdict
+
+from dotenv import load_dotenv
+
+load_dotenv()
+HEADERS = {"X-API-Key": os.getenv("TXN_API_KEY", "")}  # From .env
 
 
 def test_api():
@@ -51,7 +57,7 @@ def test_api():
         # Make API call
         start_time = time.time()
         try:
-            response = requests.post(api_url, json=payload, timeout=30)
+            response = requests.post(api_url, headers=HEADERS, json=payload, timeout=30)
             elapsed = time.time() - start_time
             total_time += elapsed
 

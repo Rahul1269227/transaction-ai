@@ -21,6 +21,11 @@ if [ ! -f "docker-compose.monitoring.yml" ]; then
     exit 1
 fi
 
+if [ -z "${TXN_METRICS_KEY:-}" ] && ! grep -qE '^TXN_METRICS_KEY=.+' .env 2>/dev/null; then
+    echo "❌ Error: set TXN_METRICS_KEY in .env so Prometheus can read the API metrics"
+    exit 1
+fi
+
 echo "📦 Pulling latest images..."
 docker-compose -f docker-compose.monitoring.yml pull
 

@@ -40,6 +40,8 @@ docker-compose up -d
 
 ## Step 3: Start the UI
 
+First set the password and keys in `.env.local` (see [README.md](README.md#configuration)).
+
 ```bash
 # From the ui/ directory
 npm run dev
@@ -86,7 +88,7 @@ npm run dev
 ### API connection errors
 - Check API is running: `curl http://localhost:8000/health`
 - Verify port 8000 is not blocked
-- Check Next.js proxy config in `next.config.js`
+- Check `TXN_API_URL` and `TXN_API_KEY` in `ui/.env.local`
 
 ### Port 3000 already in use
 ```bash

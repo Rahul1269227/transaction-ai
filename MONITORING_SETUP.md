@@ -307,7 +307,7 @@ prometheus:
 curl http://localhost:8000/health
 
 # Check if metrics endpoint exists
-curl http://localhost:8000/metrics
+curl -H "X-API-Key: $TXN_METRICS_KEY" http://localhost:8000/metrics
 
 # Restart your application
 docker-compose restart api

@@ -21,7 +21,7 @@ from collections import deque
 from threading import Lock
 
 from dotenv import load_dotenv
-from fastapi import BackgroundTasks, FastAPI, HTTPException, UploadFile, File
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Security, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from redis import Redis
@@ -46,6 +46,7 @@ sys.path.insert(0, str(BASE_DIR))
 
 load_dotenv()
 
+from core.auth import APIKeyMiddleware, api_key_header, require_admin  # noqa: E402
 from core.model import EnsembleRouter, HybridRouter  # noqa: E402
 from core.parsers.pdf_parser import parse_bank_statement_pdf  # noqa: E402
 from core.models import (  # noqa: E402
@@ -149,9 +150,10 @@ USE_ENSEMBLE = bool_from_env("USE_ENSEMBLE", False)
 FAST_MODE = bool_from_env("FAST_MODE", False)  # Skip LLM when rule+ML agree with high confidence
 FAST_MODE_THRESHOLD = float(os.getenv("FAST_MODE_THRESHOLD", "0.90"))  # Confidence threshold for fast mode
 PROMETHEUS_ENABLED = bool_from_env("PROMETHEUS_ENABLED", False)
-API_HOST = os.getenv("API_HOST", "0.0.0.0")
+API_HOST = os.getenv("API_HOST", "127.0.0.1")
 API_PORT = int(os.getenv("API_PORT", "8000"))
 API_RELOAD = bool_from_env("API_RELOAD", True)
+API_DOCS = bool_from_env("API_DOCS", False)  # Interactive docs, for development only
 
 TAXONOMY_PATH = resolve_path(os.getenv("TAXONOMY_PATH"), BASE_DIR / "data" / "taxonomy.yaml")
 GAZETTEER_PATH = resolve_path(
@@ -180,9 +182,14 @@ app = FastAPI(
     title="Transaction AI Categorization API",
     description="AI-powered transaction categorization system",
     version="1.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    docs_url="/docs" if API_DOCS else None,
+    redoc_url="/redoc" if API_DOCS else None,
+    openapi_url="/openapi.json" if API_DOCS else None,
+    dependencies=[Security(api_key_header)],  # Documents the key; the middleware checks it
 )
+# Every path needs an API key unless core.auth lists it as public
+app.add_middleware(APIKeyMiddleware, docs_public=API_DOCS)
+
 # CORS configuration - restrict to known frontends in production
 # For development, you can set ALLOWED_ORIGINS env var to "*" if needed
 allowed_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:3001").split(",")
@@ -191,7 +198,7 @@ app.add_middleware(
     allow_origins=allowed_origins,
     allow_credentials=False,  # Disable credentials for security unless explicitly needed
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],  # Explicit methods
-    allow_headers=["Content-Type", "Authorization"],  # Only necessary headers
+    allow_headers=["Content-Type", "Authorization", "X-API-Key"],  # Only necessary headers
 )
 
 
@@ -768,7 +775,7 @@ async def root() -> Dict[str, str]:
         "service": "Transaction AI Categorization API",
         "version": "1.0.0",
         "status": "running",
-        "docs": "/docs",
+        "docs": app.docs_url or "disabled",
     }
 
 
@@ -1069,7 +1076,7 @@ async def submit_feedback(feedback: FeedbackInput):
         raise HTTPException(status_code=500, detail=f"Feedback submission failed: {exc}")
 
 
-@app.post("/train", response_model=TrainingResponse, tags=["Training"])
+@app.post("/train", response_model=TrainingResponse, tags=["Training"], dependencies=[Depends(require_admin)])
 async def trigger_training(request: TrainingRequest, background_tasks: BackgroundTasks):
     try:
         logger.info(
@@ -1093,7 +1100,7 @@ async def trigger_training(request: TrainingRequest, background_tasks: Backgroun
         raise HTTPException(status_code=500, detail=f"Training failed: {exc}")
 
 
-@app.post("/feedback-learning", tags=["Training"])
+@app.post("/feedback-learning", tags=["Training"], dependencies=[Depends(require_admin)])
 async def trigger_feedback_learning(background_tasks: BackgroundTasks):
     """
     Trigger automatic learning from user feedback
@@ -1169,7 +1176,7 @@ async def trigger_feedback_learning(background_tasks: BackgroundTasks):
         )
 
 
-@app.post("/reload-model", tags=["Training"])
+@app.post("/reload-model", tags=["Training"], dependencies=[Depends(require_admin)])
 async def reload_model():
     """
     Reload the router with updated model (hot swap)

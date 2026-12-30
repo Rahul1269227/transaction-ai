@@ -44,7 +44,10 @@ export default function ReportsViewer() {
   useEffect(() => {
     // Load the evaluation report
     fetch('/api/reports/evaluation')
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error(`Server error: ${res.status}`)
+        return res.json()
+      })
       .then(data => {
         setReport(data)
         setLoading(false)

@@ -12,10 +12,15 @@ export default function HealthDashboard() {
     setLoading(true)
     try {
       const response = await fetch(API_ENDPOINTS.health)
-      const data = await response.json()
-      setHealth(data)
+      if (!response.ok) throw new Error(`Server error: ${response.status}`)
+      setHealth(await response.json())
     } catch (error) {
       console.error('Error:', error)
+      setHealth({
+        status: 'unavailable',
+        timestamp: new Date().toISOString(),
+        components: { api: 'unavailable' },
+      })
     } finally {
       setLoading(false)
     }

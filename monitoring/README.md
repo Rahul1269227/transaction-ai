@@ -294,7 +294,7 @@ Mark deployments or events:
 
 1. Check application is exposing metrics:
    ```bash
-   curl http://localhost:8000/metrics
+   curl -H "X-API-Key: $TXN_METRICS_KEY" http://localhost:8000/metrics
    ```
 
 2. Verify Prometheus scrape config includes your endpoint

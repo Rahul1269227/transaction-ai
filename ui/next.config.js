@@ -1,12 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  async rewrites() {
-    return [
-      {
-        source: '/api/:path*',
-        destination: 'http://localhost:8000/:path*',
-      },
-    ]
+  experimental: {
+    // middleware.ts sees uploads too: allow a 10MB PDF plus its form wrapper
+    middlewareClientMaxBodySize: '12mb',
   },
   // Increase server timeout for long-running batch operations
   serverRuntimeConfig: {

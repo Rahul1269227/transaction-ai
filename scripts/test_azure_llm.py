@@ -9,10 +9,14 @@ import time
 import requests
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+load_dotenv()
 API_URL = "http://localhost:8000/categorize"
+HEADERS = {"X-API-Key": os.getenv("TXN_API_KEY", "")}  # From .env
 
 # Test transactions - choose ones that will trigger LLM
 test_cases = [
@@ -35,6 +39,7 @@ def test_single_transaction(text: str, expected: str):
     try:
         response = requests.post(
             API_URL,
+            headers=HEADERS,
             json={"text": text},
             timeout=60
         )
