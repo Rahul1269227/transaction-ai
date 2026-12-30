@@ -4,6 +4,7 @@ Uses sentence transformers for embeddings + lightweight ML classifier
 """
 
 import os
+import sys
 import warnings
 
 # Suppress LightGBM warnings before importing
@@ -16,13 +17,9 @@ from typing import List, Dict, Optional, Tuple, Any
 from pathlib import Path
 import logging
 
-try:
-    from sentence_transformers import SentenceTransformer
-    SENTENCE_TRANSFORMERS_AVAILABLE = True
-except ImportError:
-    SENTENCE_TRANSFORMERS_AVAILABLE = False
-    logging.warning("sentence-transformers not installed. Using mock embeddings.")
-
+# On macOS, LightGBM and PyTorch each load their own OpenMP library, and together
+# they crash or freeze the process. Importing LightGBM first and keeping PyTorch
+# to one thread avoids that, so keep this order.
 try:
     import lightgbm as lgb
     LIGHTGBM_AVAILABLE = True
@@ -35,6 +32,16 @@ except ImportError:
         LIGHTGBM_AVAILABLE = False
         XGBOOST_AVAILABLE = False
         logging.warning("Neither LightGBM nor XGBoost installed. Classifier training unavailable.")
+
+try:
+    from sentence_transformers import SentenceTransformer
+    SENTENCE_TRANSFORMERS_AVAILABLE = True
+    if sys.platform == "darwin":
+        import torch
+        torch.set_num_threads(1)
+except ImportError:
+    SENTENCE_TRANSFORMERS_AVAILABLE = False
+    logging.warning("sentence-transformers not installed. Using mock embeddings.")
 
 from sklearn.preprocessing import LabelEncoder
 from sklearn.calibration import CalibratedClassifierCV
